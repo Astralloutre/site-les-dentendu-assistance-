@@ -56,7 +56,16 @@
 
 <main>
 
-<!-- =====================  DEMANDE D'INTERVENTION : LES 2 BOX  ===================== -->
+<!-- =====================  DEMANDE D'INTERVENTION : FORMULAIRE EN ÉTAPES  =====================
+     Une seule box, 5 étapes affichées l'une après l'autre :
+       1. Scan du QR code      → identifiant du produit
+       2. Géolocalisation      → position + adresse (carte Google Maps)
+       3. Vous êtes            → menu déroulant
+       4. Lieu                 → N° (= id du QR code), rue, code postal, ville (tout pré-rempli)
+       5. Vos coordonnées      → nom, prénom, téléphone, email + bouton Envoyer
+     Puis un écran de confirmation.
+     Les étapes sont des <div class="step"> : script.js n'en affiche qu'une à la fois.
+     ======================================================================================== -->
 <section class="request" id="demande" data-testid="request-section">
   <svg class="wave wave--top" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <path d="M 0 40 C 40 120 60 -20 100 60 L 100 0 L 0 0 Z"/>
@@ -66,103 +75,226 @@
     <div class="section-head section-head--light reveal">
       <p class="eyebrow eyebrow--light">Demande d'intervention</p>
       <h2 class="section-title">Où se trouve <span class="pink">votre sanitaire ?</span></h2>
-      <p class="section-lead">Recherchez une adresse ou cliquez directement sur la carte pour poser un repère, puis complétez le formulaire juste en dessous.</p>
+      <p class="section-lead">Scannez le QR code collé sur la cabine, partagez votre position, puis laissez-nous vos coordonnées. Cela prend moins d’une minute.</p>
     </div>
 
-    <!-- ---------- BOX 1 : CARTE GOOGLE MAPS ---------- -->
-    <div class="box reveal" id="mapBox" data-testid="map-box">
-      <div class="box__head">
-        <span class="box__step">1</span>
-        <div>
-          <h3 class="box__title">Localisez la cabine</h3>
-          <p class="box__sub">Cliquez sur la carte ou recherchez une adresse</p>
+    <div class="box reveal wizard" id="wizard" data-testid="wizard">
+
+      <!-- ===== Barre de progression (les pastilles 1 à 5) ===== -->
+      <ol class="stepper" id="stepper" aria-label="Étapes de la demande">
+        <li class="stepper__item is-active"><span>1</span><em>QR code</em></li>
+        <li class="stepper__item"><span>2</span><em>Position</em></li>
+        <li class="stepper__item"><span>3</span><em>Vous êtes</em></li>
+        <li class="stepper__item"><span>4</span><em>Lieu</em></li>
+        <li class="stepper__item"><span>5</span><em>Contact</em></li>
+      </ol>
+
+      <!-- ======================= ÉTAPE 1 : QR CODE ======================= -->
+      <div class="step is-active" data-step="1" data-testid="step-1">
+        <div class="box__head">
+          <div>
+            <h3 class="box__title">Scannez le QR code de la cabine</h3>
+            <p class="box__sub">L’identifiant du produit est enregistré automatiquement</p>
+          </div>
+        </div>
+
+        <!-- La caméra ne fonctionne qu'en HTTPS (GitHub Pages = OK) ou en localhost -->
+        <div class="scanner__actions">
+          <button type="button" class="btn btn--pink" id="scanStartBtn" data-testid="qr-start-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+            <span>Scanner le QR code</span>
+          </button>
+          <button type="button" class="btn btn--outline" id="scanStopBtn" hidden data-testid="qr-stop-btn">Arrêter la caméra</button>
+        </div>
+
+        <!-- Vidéo de la caméra (affichée par html5-qrcode) -->
+        <div class="scanner__reader" id="qrReader" hidden data-testid="qr-reader"></div>
+
+        <!-- Identifiant du produit : rempli par le scan, modifiable à la main si le QR code est abîmé -->
+        <div class="field">
+          <input type="text" id="productId" name="productId" required placeholder="Rempli automatiquement par le scan" data-testid="product-id" />
+        </div>
+
+        <div class="step__nav">
+          <button type="button" class="btn btn--pink btn--sm" data-next data-testid="step1-next">Continuer</button>
         </div>
       </div>
 
-      <!-- Barre de recherche d'adresse (géocodage Google Maps) -->
-      <form class="search" id="searchForm" autocomplete="off" data-testid="address-search-form">
-        <div class="search__field">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input type="text" id="searchInput" placeholder="Ex : 12 rue Serpenoise, Metz" aria-label="Rechercher une adresse" data-testid="address-search-input" />
-          <!-- Liste des résultats de recherche -->
-          <ul class="search__results" id="searchResults" data-testid="address-search-results"></ul>
+      <!-- ======================= ÉTAPE 2 : GÉOLOCALISATION ======================= -->
+      <div class="step" data-step="2" data-testid="step-2" hidden>
+        <div class="box__head">
+          <div>
+            <h3 class="box__title">Où êtes-vous ?</h3>
+            <p class="box__sub">Partagez votre position, ou recherchez l’adresse / cliquez sur la carte</p>
+          </div>
         </div>
-        <button type="submit" class="btn btn--pink btn--sm" data-testid="address-search-btn">Rechercher</button>
-        <button type="button" class="btn btn--outline btn--sm" id="locateBtn" data-testid="geolocate-btn" title="Utiliser ma position">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
-          <span>Ma position</span>
-        </button>
-      </form>
 
-      <!-- Conteneur de la carte. data-lenis-prevent : le scroll de la souris zoome la carte au lieu de faire défiler la page -->
-      <div class="map" id="map" data-lenis-prevent data-testid="google-map"></div>
+        <!-- Gros bouton principal : demande la position au téléphone -->
+        <div class="geo">
+          <button type="button" class="btn btn--pink" id="geoBtn" data-testid="geo-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span>Partager ma position</span>
+          </button>
+          <p class="geo__status" id="geoStatus" role="status">Votre position sert à retrouver la cabine plus vite.</p>
+        </div>
 
-      <!-- Infos du repère sélectionné, à reporter dans le formulaire -->
-      <div class="pin-info" id="pinInfo" data-testid="pin-info">
-        <div class="pin-info__empty" id="pinEmpty">
+          <!-- Barre de recherche d'adresse (géocodage Google Maps) -->
+          <form class="search" id="searchForm" autocomplete="off" data-testid="address-search-form">
+            <div class="search__field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input type="text" id="searchInput" placeholder="Ex : 12 rue Serpenoise, Metz" aria-label="Rechercher une adresse" data-testid="address-search-input" />
+              <!-- Liste des résultats de recherche -->
+              <ul class="search__results" id="searchResults" data-testid="address-search-results"></ul>
+            </div>
+            <button type="submit" class="btn btn--pink btn--sm" data-testid="address-search-btn">Rechercher</button>
+            <button type="button" class="btn btn--outline btn--sm" id="locateBtn" data-testid="geolocate-btn" title="Utiliser ma position">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+              <span>Ma position</span>
+            </button>
+          </form>
+    
+          <!-- Conteneur de la carte. data-lenis-prevent : le scroll de la souris zoome la carte au lieu de faire défiler la page -->
+          <div class="map" id="map" data-lenis-prevent data-testid="google-map"></div>
+    
+          <!-- Infos du repère sélectionné, à reporter dans le formulaire -->
+          <div class="pin-info" id="pinInfo" data-testid="pin-info">
+            <div class="pin-info__empty" id="pinEmpty">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              Aucun repère pour le moment — cliquez sur la carte.
+            </div>
+            <div class="pin-info__data" id="pinData" hidden>
+              <div class="pin-info__row">
+                <span class="label">Adresse</span>
+                <span class="value" id="pinAddress" data-testid="pin-address">—</span>
+              </div>
+              <div class="pin-info__row">
+                <span class="label">Coordonnées GPS</span>
+                <span class="value mono" id="pinCoords" data-testid="pin-coords">—</span>
+              </div>
+              <div class="pin-info__actions">
+                <a class="btn btn--outline btn--sm" id="googleMapsLink" href="#" target="_blank" rel="noopener" data-testid="open-google-maps-link">Ouvrir dans Google Maps</a>
+                <button type="button" class="btn btn--text btn--sm" id="clearBtn" data-testid="clear-pin-btn">Effacer</button>
+              </div>
+            </div>
+          </div>
+
+        <div class="step__nav">
+          <button type="button" class="btn btn--text btn--sm" data-prev>Retour</button>
+          <button type="button" class="btn btn--pink btn--sm" data-next data-testid="step2-next">Continuer</button>
+        </div>
+      </div>
+
+      <!-- ======================= ÉTAPE 3 : VOUS ÊTES ======================= -->
+      <div class="step" data-step="3" data-testid="step-3" hidden>
+        <div class="box__head">
+          <div>
+            <h3 class="box__title">Vous êtes</h3>
+            <p class="box__sub">Choisissez dans la liste</p>
+          </div>
+        </div>
+
+        <div class="field field--half">
+          <label for="clientType">Vous êtes * :</label>
+          <select id="clientType" name="clientType" required data-testid="client-type">
+            <option value="">— Sélectionnez —</option>
+            <option>Professionnel</option>
+            <option>Particulier</option>
+            <option>Association</option>
+            <option>Autre</option>
+          </select>
+        </div>
+
+        <div class="step__nav">
+          <button type="button" class="btn btn--text btn--sm" data-prev>Retour</button>
+          <button type="button" class="btn btn--pink btn--sm" data-next data-testid="step3-next">Continuer</button>
+        </div>
+      </div>
+
+      <!-- ======================= ÉTAPE 4 : LIEU ======================= -->
+      <div class="step" data-step="4" data-testid="step-4" hidden>
+        <div class="box__head">
+          <div>
+            <h3 class="box__title">Lieu de la cabine</h3>
+            <p class="box__sub">Rempli automatiquement grâce à votre position : vérifiez simplement</p>
+          </div>
+        </div>
+
+        <!-- Si les champs sont vides (position refusée...), ce bouton relance la localisation -->
+        <button type="button" class="btn btn--outline btn--sm fill-addr" id="fillAddrBtn" data-testid="fill-addr-btn">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          Aucun repère pour le moment — cliquez sur la carte.
-        </div>
-        <div class="pin-info__data" id="pinData" hidden>
-          <div class="pin-info__row">
-            <span class="label">Adresse</span>
-            <span class="value" id="pinAddress" data-testid="pin-address">—</span>
-          </div>
-          <div class="pin-info__row">
-            <span class="label">Coordonnées GPS</span>
-            <span class="value mono" id="pinCoords" data-testid="pin-coords">—</span>
-          </div>
-          <div class="pin-info__actions">
-            <button type="button" class="btn btn--pink btn--sm" id="copyBtn" data-testid="copy-position-btn">Copier la position</button>
-            <a class="btn btn--outline btn--sm" id="googleMapsLink" href="#" target="_blank" rel="noopener" data-testid="open-google-maps-link">Ouvrir dans Google Maps</a>
-            <button type="button" class="btn btn--text btn--sm" id="clearBtn" data-testid="clear-pin-btn">Effacer</button>
-          </div>
-        </div>
-      </div>
-    </div>
+          <span>Remplir avec ma position</span>
+        </button>
 
-    <!-- ---------- BOX 2 : MICROSOFT FORMS ---------- -->
-    <div class="box reveal" id="formBox" data-testid="form-box">
-      <div class="box__head">
-        <span class="box__step">2</span>
-        <div>
-          <h3 class="box__title">Décrivez votre demande</h3>
-          <p class="box__sub">Collez la position copiée dans le champ prévu du formulaire</p>
+        <div class="field field--half">
+          <!-- N° = identifiant du produit lu dans le QR code (rempli automatiquement à l'étape 1) -->
+          <input type="text" id="addrNumber" name="addrNumber" required placeholder="N° du produit (QR code)" data-testid="addr-number" />
+        </div>
+        <div class="field field--half">
+          <input type="text" id="addrStreet" name="addrStreet" required placeholder="N° et rue" data-testid="addr-street" />
+        </div>
+        <div class="field-row field--half">
+          <div class="field field--small">
+            <input type="text" id="addrZip" name="addrZip" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="Code Postal" data-testid="addr-zip" />
+          </div>
+          <div class="field">
+            <input type="text" id="addrCity" name="addrCity" required placeholder="Ville" data-testid="addr-city" />
+          </div>
+        </div>
+
+        <div class="step__nav">
+          <button type="button" class="btn btn--text btn--sm" data-prev>Retour</button>
+          <button type="button" class="btn btn--pink btn--sm" data-next data-testid="step4-next">Continuer</button>
         </div>
       </div>
 
-      <div class="form-frame">
-        <!-- ===========================================================
-             ➜ INTÉGRATION MICROSOFT FORMS
-             1. Dans Microsoft Forms : "Collecter les réponses" > "Incorporer" (</>)
-             2. Copiez l'URL contenue dans src="..." du code fourni
-             3. Collez-la ci-dessous dans l'attribut src de l'iframe
-             Tant que src est vide, un message d'attente s'affiche à la place.
-             =========================================================== -->
-        <iframe
-                id="msForm"
-                src=""
-                title="Formulaire de demande d'intervention"
-                frameborder="0"
-                marginwidth="0"
-                marginheight="0"
-                allowfullscreen
-                webkitallowfullscreen
-                mozallowfullscreen
-                msallowfullscreen
-                data-testid="ms-form-iframe"
-        ></iframe>
-
-        <!-- Message affiché tant que le formulaire n'est pas branché -->
-        <div class="form-placeholder" id="formPlaceholder" data-testid="ms-form-placeholder">
-          <div class="form-placeholder__icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <!-- ======================= ÉTAPE 5 : COORDONNÉES + ENVOI ======================= -->
+      <div class="step" data-step="5" data-testid="step-5" hidden>
+        <div class="box__head">
+          <div>
+            <h3 class="box__title">Vos coordonnées</h3>
+            <p class="box__sub">Pour que notre équipe puisse vous recontacter</p>
           </div>
-          <h4>Le formulaire arrive bientôt</h4>
-          <p>En attendant, contactez-nous directement : nous traiterons votre demande rapidement.</p>
-          <a href="tel:0387384489" class="btn btn--pink btn--sm" data-testid="placeholder-call-btn">Appeler le 03 87 38 44 89</a>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <input type="text" id="lastName" name="lastName" required autocomplete="family-name" placeholder="Votre nom" data-testid="last-name" />
+          </div>
+          <div class="field">
+            <input type="text" id="firstName" name="firstName" required autocomplete="given-name" placeholder="Votre prénom" data-testid="first-name" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <input type="tel" id="phone" name="phone" required autocomplete="tel" pattern="[0-9 +.\-]{10,}" placeholder="N° téléphone" data-testid="phone" />
+          </div>
+          <div class="field">
+            <input type="email" id="email" name="email" required autocomplete="email" placeholder="exemple@mail.fr" data-testid="email" />
+          </div>
+        </div>
+
+        <!-- Champ piège anti-robot : invisible pour un humain, s'il est rempli on n'envoie rien -->
+        <input type="text" id="honey" name="_honey" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="step__nav">
+          <button type="button" class="btn btn--text btn--sm" data-prev>Retour</button>
+          <button type="button" class="btn btn--pink" id="sendBtn" data-testid="send-btn">
+            <span>Envoyer ma demande</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
+
+      <!-- ======================= CONFIRMATION ======================= -->
+      <div class="step step--done" data-step="6" data-testid="step-done" hidden>
+        <div class="form-placeholder__icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+        </div>
+        <h3 class="box__title">Demande envoyée, merci</h3>
+        <p class="box__sub">Notre équipe a bien reçu votre demande et revient vers vous rapidement.</p>
+        <button type="button" class="btn btn--outline btn--sm" id="restartBtn">Faire une autre demande</button>
+      </div>
+
     </div>
   </div>
 </section>
@@ -207,8 +339,13 @@
   </div>
 </footer>
 
+<!-- Message temporaire en bas de l'écran (utilisé par showToast() dans script.js) -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <!-- Scripts : bibliothèques puis notre script -->
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<!-- html5-qrcode : lecture des QR codes avec la caméra ou depuis une photo -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

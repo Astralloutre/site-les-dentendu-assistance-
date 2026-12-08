@@ -322,7 +322,7 @@ a { color: inherit; }
 .pin-info__actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .pin-info__data[hidden], .pin-info__empty[hidden] { display: none; }
 
-/* Formulaire Microsoft */
+/* Formulaire */
 .form-frame { position: relative; border-radius: var(--radius-sm); overflow: hidden; background: #f7f7fa; min-height: 520px; }
 .form-frame iframe { width: 100%; height: 900px; border: 0; display: block; }
 .form-frame iframe.is-hidden { display: none; }
@@ -340,6 +340,65 @@ a { color: inherit; }
 .form-placeholder h4 { font-family: var(--font-title); font-weight: 800; font-size: 1.4rem; color: var(--navy); }
 .form-placeholder p { max-width: 420px; color: var(--text-muted); }
 @keyframes bob { 50% { transform: translateY(-10px) rotate(-4deg); } }
+
+/* ---------- 10 bis. Formulaire en étapes ---------- */
+
+/* Barre de progression : 5 pastilles reliées par un trait */
+.stepper { list-style: none; display: flex; justify-content: space-between; margin-bottom: 32px; position: relative; }
+.stepper::before { /* trait gris derrière les pastilles */
+  content: ""; position: absolute; left: 22px; right: 22px; top: 21px; height: 3px; background: #e6e7ee; z-index: 0;
+}
+.stepper__item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.stepper__item span {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #e6e7ee; color: var(--text-muted); font-family: var(--font-title); font-weight: 800;
+  transition: background-color .4s, color .4s, transform .4s var(--ease);
+}
+.stepper__item em { font-style: normal; font-family: var(--font-title); font-weight: 700; font-size: 12px; color: var(--text-muted); }
+.stepper__item.is-active span { background: var(--pink); color: var(--white); transform: scale(1.12); }
+.stepper__item.is-active em { color: var(--pink); }
+.stepper__item.is-done span { background: var(--lime); color: var(--navy); }
+
+/* Une étape = un écran */
+.step[hidden] { display: none; }
+.step.is-active { animation: fadeUp .5s var(--ease); }
+.step__nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+.step__nav [data-next]:only-child { margin-left: auto; }
+.step--done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px 0; }
+
+/* Champs : même style que le formulaire du site (libellé gras + bordure bleu nuit) */
+.field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; flex: 1; }
+.field label { font-family: var(--font-title); font-weight: 700; color: var(--navy); font-size: 15px; }
+.field input, .field select {
+  width: 100%; height: 46px; padding: 0 12px; border: 2px solid var(--navy); border-radius: 3px;
+  background: var(--white); font: inherit; font-weight: 500; color: var(--navy);
+  transition: border-color .3s, box-shadow .3s;
+}
+.field input::placeholder { color: #8a8fa8; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 4px rgba(217,48,125,.12); }
+.field input:user-invalid, .field select:user-invalid { border-color: var(--pink); }
+.field--half { max-width: 460px; }
+.field--small { flex: 0 0 160px; }
+.field-row { display: flex; gap: 30px; }
+.honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; } /* champ anti-robot invisible */
+
+/* Étape 1 : scanner */
+.scanner__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+.scanner__actions label { cursor: pointer; }
+.btn[hidden], .scanner__reader[hidden] { display: none; } /* .btn force display:inline-flex */
+.btn:disabled { opacity: .6; cursor: wait; transform: none; }
+.scanner__reader {
+  margin-bottom: 22px; max-width: 420px; border-radius: var(--radius-sm); overflow: hidden;
+  border: 2px solid #e6e7ee; background: var(--navy-deep);
+}
+.scanner__reader video { width: 100% !important; display: block; }
+
+/* Étape 2 : bouton de position */
+.geo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.geo__status { color: var(--text-muted); font-weight: 600; }
+
+/* Étape 4 : bouton "Remplir avec ma position" */
+.fill-addr { margin-bottom: 20px; }
 
 /* ---------- 11. Pied de page ---------- */
 .footer { background: var(--navy-deep); color: #cdd0e2; padding: 80px 0 0; }
@@ -443,6 +502,12 @@ a { color: inherit; }
   .pin-info__data { grid-template-columns: 1fr; }
   .pin-info__actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
   .form-frame iframe { height: 1100px; }
+  .scanner__actions .btn, .geo .btn { flex: 1 1 auto; }
+  .stepper__item em { display: none; }        /* sur téléphone : seulement les numéros */
+  .stepper__item span { width: 38px; height: 38px; }
+  .stepper::before { top: 18px; }
+  .field-row { flex-direction: column; gap: 0; }
+  .field--small { flex: 1; }
   .footer__grid { grid-template-columns: 1fr; gap: 36px; }
   .footer__bottom { flex-direction: column; }
 }
