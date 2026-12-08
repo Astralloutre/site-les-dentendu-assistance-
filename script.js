@@ -674,11 +674,17 @@ sendBtn.addEventListener("click", async () => {
       body: JSON.stringify(data)
     });
     const result = await response.json();
+    console.log("Réponse FormSubmit", result); // visible avec F12 > Console
     if (String(result.success) !== "true") throw new Error(result.message || "Envoi refusé");
     goToStep(6); // écran de confirmation
   } catch (error) {
     console.error("Envoi", error);
-    showToast("Envoi impossible pour le moment. Appelez-nous au 03 87 38 44 89.");
+    // 1er envoi : FormSubmit attend que l'adresse soit activée (mail "Activate Form" reçu par le commercial)
+    if (/activat/i.test(error.message)) {
+      showToast("Formulaire pas encore activé : cliquez sur « Activate Form » dans le mail reçu par " + EMAIL_DESTINATAIRE + ".");
+    } else {
+      showToast("Envoi impossible pour le moment. Appelez-nous au 03 87 38 44 89.");
+    }
   } finally {
     sendBtn.disabled = false;
     sendBtn.querySelector("span").textContent = "Envoyer ma demande";
